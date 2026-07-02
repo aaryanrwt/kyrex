@@ -23,18 +23,27 @@ from .core import (
     inspect_environment_bundle,
     verify_environment_bundle,
 )
+from . import __version__
 from .resolver import install_packages, create_venv, get_venv_python, sync_env_packages
 
 console = Console()
 
 def header():
     console.print(Panel.fit(
-        "[bold purple]K Y R E X[/bold purple] [bold white]v0.2[/bold white]\n"
+        f"[bold purple]K Y R E X[/bold purple] [bold white]v{__version__}[/bold white]\n"
         "[dim]The operating system for Python dependencies and environments.[/dim]",
         box=box.DOUBLE,
         border_style="purple",
         padding=(0, 4)
     ))
+
+def get_default_venv():
+    venv_env = os.environ.get("VIRTUAL_ENV")
+    if venv_env:
+        return venv_env
+    if sys.prefix != sys.base_prefix:
+        return sys.prefix
+    return ".venv"
 
 @click.group()
 @click.version_option("1.0.0", "--version", "-v", message="%(version)s")
@@ -45,7 +54,7 @@ def app():
 @app.command()
 @click.argument("packages", nargs=-1, required=True)
 @click.option("--offline", is_flag=True, help="Perform installation entirely offline using cached CAS wheels.")
-@click.option("--path", "-p", default=".venv", help="Target virtual environment directory.")
+@click.option("--path", "-p", default=get_default_venv, help="Target virtual environment directory.")
 def install(packages, offline, path):
     """Install packages into a virtual environment."""
     header()
@@ -95,14 +104,14 @@ def install(packages, offline, path):
 @app.command()
 @click.argument("packages", nargs=-1, required=True)
 @click.option("--offline", is_flag=True, help="Perform installation entirely offline using cached CAS wheels.")
-@click.option("--path", "-p", default=".venv", help="Target virtual environment directory.")
+@click.option("--path", "-p", default=get_default_venv, help="Target virtual environment directory.")
 def add(packages, offline, path):
     """Add packages to the current virtual environment (alias of install)."""
     install(packages, offline, path)
 
 @app.command()
 @click.option("--output", "-o", default="project.kyx", help="Output bundle filename.")
-@click.option("--path", "-p", default=".venv", help="Target virtual environment directory to bundle.")
+@click.option("--path", "-p", default=get_default_venv, help="Target virtual environment directory to bundle.")
 @click.option("--base", help="Optional base bundle path for differential bundling.")
 def bundle(output, path, base):
     """Teleport: Bundle current virtual environment into a portable .kyx archive."""
@@ -145,7 +154,7 @@ def bundle(output, path, base):
 
 @app.command()
 @click.argument("bundle_file", type=click.Path(exists=True))
-@click.option("--path", "-p", default=".venv", help="Target path to recreate the virtual environment.")
+@click.option("--path", "-p", default=get_default_venv, help="Target path to recreate the virtual environment.")
 def restore(bundle_file, path):
     """Teleport: Restore a virtual environment from a .kyx bundle or .lock file."""
     header()
@@ -204,16 +213,16 @@ def restore(bundle_file, path):
         sys.exit(1)
 
 @app.command()
-@click.option("--path", "-p", default=".venv", help="Virtual environment directory to diagnose.")
+@click.option("--path", "-p", default=get_default_venv, help="Virtual environment directory to diagnose.")
 @click.option("--fix", is_flag=True, help="Automatically repair database, integrity, and cache issues.")
-@click.option("--report", "report_file", help="Export a diagnostic ZIP report for troubleshooting.")
-def doctor(path, fix, report_file):
+@click.option("--report", is_flag=True, help="Export a diagnostic ZIP report to bugreport.zip for troubleshooting.")
+def doctor(path, fix, report):
     """Diagnose and repair local caches and virtual environments."""
     header()
     env_path = Path(path)
     
-    if report_file:
-        report_path = Path(report_file)
+    if report:
+        report_path = Path("bugreport.zip")
         console.print("[bold yellow]->[/bold yellow] Compiling system details and database logs...")
         try:
             with Status(f"[bold green]Writing diagnostic support bundle to {report_path.name}...[/bold green]"):
@@ -614,7 +623,7 @@ def benchmark():
             console.print("  - Hard-linking not supported on this volume, fallback to copy.")
 
 @app.command()
-@click.option("--path", "-p", default=".venv", help="Virtual environment path to lock.")
+@click.option("--path", "-p", default=get_default_venv, help="Virtual environment path to lock.")
 @click.option("--output", "-o", default="kyrex.lock", help="Output lockfile path.")
 def lock(path, output):
     """Generate a reproducible .kyx.lock file for an environment."""
