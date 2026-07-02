@@ -45,7 +45,10 @@ jobs:
       run: cargo clippy --all-targets -- -D warnings
 
     - name: Build and Install Local Extension
-      run: maturin develop --features pyo3/extension-module
+      shell: bash
+      run: |
+        maturin build --release --out target/wheels
+        pip install target/wheels/*.whl
 
     - name: Run Test Suite
       run: pytest
