@@ -274,6 +274,12 @@ def generate_diagnostic_report(env_path: Path, zip_output_path: Path):
     }
 
     # 3. Gather environment variables (sanitized)
+    import getpass
+    try:
+        username = getpass.getuser()
+    except Exception:
+        username = os.environ.get("USER") or os.environ.get("USERNAME") or os.environ.get("LOGNAME") or "unknown"
+
     sanitized_env = {}
     for k, v in os.environ.items():
         k_lower = k.lower()
@@ -281,8 +287,7 @@ def generate_diagnostic_report(env_path: Path, zip_output_path: Path):
             sanitized_env[k] = "********"
         else:
             # redact username
-            username = os.getlogin() if hasattr(os, "getlogin") else os.environ.get("USERNAME", "")
-            if username and username in v:
+            if username and username != "unknown" and username in v:
                 v = v.replace(username, "<USER>")
             sanitized_env[k] = v
 
