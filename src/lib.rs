@@ -106,6 +106,16 @@ fn extract_bundle(bundle_path: &str, cas_dir: &str) -> PyResult<String> {
     bundle::extract_bundle(bundle_path, cas_dir).map_err(to_io_err)
 }
 
+#[pyfunction]
+fn inspect_bundle(bundle_path: &str) -> PyResult<String> {
+    bundle::inspect_bundle(bundle_path).map_err(to_io_err)
+}
+
+#[pyfunction]
+fn verify_bundle(bundle_path: &str) -> PyResult<bool> {
+    bundle::verify_bundle(bundle_path).map_err(to_io_err)
+}
+
 /// A Python module implemented in Rust.
 #[pymodule]
 fn kyrex_rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -123,5 +133,8 @@ fn kyrex_rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(verify_cas_file, m)?)?;
     m.add_function(wrap_pyfunction!(create_bundle, m)?)?;
     m.add_function(wrap_pyfunction!(extract_bundle, m)?)?;
+    m.add_function(wrap_pyfunction!(inspect_bundle, m)?)?;
+    m.add_function(wrap_pyfunction!(verify_bundle, m)?)?;
     Ok(())
 }
+

@@ -1,6 +1,6 @@
 [package]
 name = "kyrex_rust"
-version = "0.2.0"
+version = "1.0.0"
 edition = "2021"
 description = "High-performance Rust backend for the Kyrex environment management platform."
 authors = ["Aaryan Rawat <akirawat2007@gmail.com>"]
