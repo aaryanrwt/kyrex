@@ -58,11 +58,11 @@ Summarizing the Kyrex v0.2 codebase and release components:
 ## 5. Commands Executed
 
 The following command sequences were verified within the active virtual environment:
-1.  `pip install --force-reinstall target\wheels\kyrex-0.2.0-cp313-cp313-win_amd64.whl` (Reinstalled wheel)
+1.  `pip install --force-reinstall target\wheels\kyrex-1.0.0-cp313-cp313-win_amd64.whl` (Reinstalled wheel)
 2.  `kyrex --help` (Global CLI helper)
 3.  `kyrex --version` (CLI version option)
 4.  `kyrex doctor` (Local diagnostic repair suite)
-5.  `kyrex doctor --report support.zip` (Diagnostics export)
+5.  `kyrex doctor --report` (Diagnostics export)
 6.  `kyrex lock` (Lockfile generator)
 7.  `kyrex bundle --help` (Bundle packaging options)
 8.  `kyrex share --help` (LAN peer server options)
