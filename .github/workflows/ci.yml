@@ -58,6 +58,12 @@ jobs:
         python -m pip install twine
         twine check target/wheels/*
 
+    - name: Check README rendering
+      run: |
+        python -m pip install build twine
+        python -m build
+        twine check dist/*
+
     - name: Run Smoke Tests
       run: |
         kyrex --help
