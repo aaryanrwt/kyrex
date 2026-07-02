@@ -104,7 +104,7 @@ def create_environment_bundle(env_path: Path, output_bundle_path: Path, base_bun
             base_meta = inspect_environment_bundle(base_bundle_path)
             base_hashes = {pkg["hash"] for pkg in base_meta.get("packages", [])}
             metadata["base_bundle_packages"] = list(base_hashes)
-        except Exception as e:
+        except Exception:
             # We don't fail, we just print a warning and fall back to a full bundle
             pass
             
@@ -226,7 +226,6 @@ def generate_diagnostic_report(env_path: Path, zip_output_path: Path):
     Compiles system, hardware, database health, logs, and version details into a sanitized bugreport.zip archive.
     """
     import platform
-    import shutil
     import subprocess
     import zipfile
     
@@ -298,6 +297,7 @@ def generate_diagnostic_report(env_path: Path, zip_output_path: Path):
             installed_packages.append(f"Error reading metadata: {e}")
             
     # 5. Create Markdown report
+    packages_str = ("  - " + "\n  - ".join(installed_packages)) if installed_packages else "  No packages registered."
     markdown_report = f"""# Kyrex Diagnostics Report
 
 Generated on: {platform.node()}
@@ -324,7 +324,7 @@ Architecture: {system_data["architecture"]}
 
 ## Target Environment ({env_path.name})
 - **Packages**:
-{"  - " + "\n  - ".join(installed_packages) if installed_packages else "  No packages registered."}
+{packages_str}
 """
 
     # 6. Write files into ZIP bundle

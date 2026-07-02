@@ -148,7 +148,7 @@ def discover_lan_peers(timeout_ms: int = 500) -> list[tuple[str, int]]:
     try:
         zc = Zeroconf(ip_version=IPVersion.V4Only)
         listener = KyrexServiceListener()
-        browser = ServiceBrowser(zc, "_kyrex._tcp.local.", listener)
+        _browser = ServiceBrowser(zc, "_kyrex._tcp.local.", listener)
         import time
         time.sleep(timeout_ms / 1000.0)
         zc.close()

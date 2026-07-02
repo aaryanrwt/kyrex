@@ -111,7 +111,10 @@ pub fn get_env_packages<P: AsRef<Path>>(
 
 pub fn clear_env_packages<P: AsRef<Path>>(db_path: P, env_path: &str) -> Result<()> {
     let conn = Connection::open(db_path)?;
-    conn.execute("DELETE FROM env_packages WHERE env_path = ?1;", params![env_path])?;
+    conn.execute(
+        "DELETE FROM env_packages WHERE env_path = ?1;",
+        params![env_path],
+    )?;
     Ok(())
 }
 

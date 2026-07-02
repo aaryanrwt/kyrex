@@ -11,7 +11,6 @@ from rich.status import Status
 from rich import box
 
 from .core import (
-    CACHE_DIR,
     DB_PATH,
     CAS_DIR,
     create_environment_bundle,
@@ -125,7 +124,7 @@ def bundle(output, path, base):
     sync_env_packages(env_path)
     
     try:
-        with Status(f"[bold purple]Creating compressed bundle '{out_path}'...[/bold purple]", console=console, spinner="aesthetic") as status:
+        with Status(f"[bold purple]Creating compressed bundle '{out_path}'...[/bold purple]", console=console, spinner="aesthetic"):
             metadata = create_environment_bundle(env_path, out_path, base_path)
             
         total_packages = len(metadata['packages'])
@@ -159,7 +158,7 @@ def restore(bundle_file, path):
             with Status("[bold blue]Resolving and downloading lockfile dependencies...[/bold blue]", console=console, spinner="dots"):
                 from .core import restore_from_lockfile
                 restore_from_lockfile(bundle_path, env_path)
-            console.print(f"[bold green]v[/bold green] Virtual environment restored from lockfile successfully.")
+            console.print("[bold green]v[/bold green] Virtual environment restored from lockfile successfully.")
             return
         except Exception as e:
             console.print(f"\n[bold red]x Error during lockfile restore:[/bold red] {e}", err=True)
@@ -168,7 +167,7 @@ def restore(bundle_file, path):
     console.print(f"[bold yellow]->[/bold yellow] Restoring environment from bundle [cyan]{bundle_path}[/cyan]...")
     
     try:
-        with Status("[bold blue]Unpacking wheels and parsing metadata...[/bold blue]", console=console, spinner="dots") as status:
+        with Status("[bold blue]Unpacking wheels and parsing metadata...[/bold blue]", console=console, spinner="dots"):
             metadata = restore_environment_bundle(bundle_path)
             
         console.print(f"[bold green]v[/bold green] Unpacked [cyan]{len(metadata['packages'])}[/cyan] package wheels into local CAS.")
@@ -187,7 +186,7 @@ def restore(bundle_file, path):
             
         pkg_names = [p["name"] for p in metadata["packages"]]
         if pkg_names:
-            console.print(f"[bold yellow]->[/bold yellow] Rebuilding environment packages offline...")
+            console.print("[bold yellow]->[/bold yellow] Rebuilding environment packages offline...")
             with Progress(
                 SpinnerColumn(),
                 TextColumn("[progress.description]{task.description}"),
@@ -215,7 +214,7 @@ def doctor(path, fix, report_file):
     
     if report_file:
         report_path = Path(report_file)
-        console.print(f"[bold yellow]->[/bold yellow] Compiling system details and database logs...")
+        console.print("[bold yellow]->[/bold yellow] Compiling system details and database logs...")
         try:
             with Status(f"[bold green]Writing diagnostic support bundle to {report_path.name}...[/bold green]"):
                 from .core import generate_diagnostic_report
@@ -460,7 +459,7 @@ def clone(repo_url, dest_dir):
         console.print("[bold red]x Git clone failed.[/bold red]", err=True)
         sys.exit(1)
         
-    console.print(f"[bold green]v[/bold green] Repository cloned. Bootstrapping...")
+    console.print("[bold green]v[/bold green] Repository cloned. Bootstrapping...")
     
     # Save current working directory
     old_cwd = os.getcwd()
@@ -511,8 +510,8 @@ def clean(clean_all):
                 removed_count += 1
         console.print(f"[bold green]v Cleaned {removed_count} missing or corrupted index entries.[/bold green]")
 
-@cache.command()
-def verify():
+@cache.command(name="verify")
+def cache_verify():
     """Verify the cryptographic integrity of all cached packages."""
     header()
     cas_files = get_all_cached_files()
@@ -560,9 +559,9 @@ def inspect(bundle_file):
         console.print(f"[bold red]x Error inspecting bundle:[/bold red] {e}", err=True)
         sys.exit(1)
 
-@app.command()
+@app.command(name="verify")
 @click.argument("bundle_file", type=click.Path(exists=True))
-def verify(bundle_file):
+def verify_bundle(bundle_file):
     """Verify the cryptographic integrity of a .kyx bundle."""
     header()
     bundle_path = Path(bundle_file)

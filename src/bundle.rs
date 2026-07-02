@@ -1,10 +1,9 @@
+use sha2::Digest;
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
 use tar::{Archive, Builder, Header};
 use zstd::{Decoder, Encoder};
-use sha2::Digest;
-
 
 /// Packs metadata and wheel files into a compressed .kyx archive.
 pub fn create_bundle(
@@ -139,12 +138,14 @@ pub fn verify_bundle(bundle_path: &str) -> io::Result<bool> {
                     if !crate::cas::is_valid_hash(hash) {
                         return Ok(false);
                     }
-                    
+
                     let mut hasher = sha2::Sha256::new();
                     let mut buffer = [0; 65536];
                     loop {
                         let n = entry.read(&mut buffer)?;
-                        if n == 0 { break; }
+                        if n == 0 {
+                            break;
+                        }
                         hasher.update(&buffer[..n]);
                     }
                     let calculated_hash = hex::encode(hasher.finalize());
@@ -158,4 +159,3 @@ pub fn verify_bundle(bundle_path: &str) -> io::Result<bool> {
 
     Ok(has_metadata)
 }
-

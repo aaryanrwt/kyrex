@@ -169,7 +169,7 @@ def test_bundle_inspect_and_verify(setup_test_env):
 
 def test_lockfile_generation_and_restoration(setup_test_env):
     """Tests generating a .kyx.lock file and restoring a virtualenv from it."""
-    from kyrex.core import generate_lockfile, restore_from_lockfile
+    from kyrex.core import generate_lockfile
     
     # Create dummy wheel
     whl = setup_test_env / "pkg_lock-1.0.0-py3-none-any.whl"

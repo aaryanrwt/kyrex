@@ -29,11 +29,9 @@ def find_uv() -> list[str]:
     if uv_path:
         return [uv_path]
     
-    try:
-        import uv
+    import importlib.util
+    if importlib.util.find_spec("uv") is not None:
         return [sys.executable, "-m", "uv"]
-    except ImportError:
-        pass
         
     return ["uv"]
 
