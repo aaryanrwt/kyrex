@@ -145,6 +145,12 @@ def bundle(output, path, base):
             console.print(f"  - Differential Bundle: Packed [green]{packed_packages}[/green] of [green]{total_packages}[/green] packages (omitted [cyan]{total_packages - packed_packages}[/cyan] base packages).")
         else:
             console.print(f"  - Full Bundle: Packed [green]{total_packages}[/green] packages.")
+        
+        if total_packages == 0:
+            console.print("  - [bold yellow]Note:[/bold yellow] Packed 0 packages.")
+            console.print("    [dim]Kyrex bundles dependencies that are cached in the Content-Addressable Storage (CAS).[/dim]")
+            console.print("    [dim]If you installed packages via pip instead of Kyrex, use [cyan]kyrex install <pkg>[/cyan] to cache them.[/dim]")
+            
         console.print(f"  - Target python version: [green]{metadata['python_version']}[/green]")
         console.print(f"  - Bundle size: [green]{out_path.stat().st_size / (1024*1024):.2f} MB[/green]")
         
