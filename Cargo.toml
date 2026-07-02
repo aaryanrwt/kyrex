@@ -2,18 +2,25 @@
 name = "kyrex_rust"
 version = "0.2.0"
 edition = "2021"
+description = "High-performance Rust backend for the Kyrex environment management platform."
+authors = ["Aaryan Rawat <akirawat2007@gmail.com>"]
+license = "MIT"
+repository = "https://github.com/aaryanrwt/kyrex"
+homepage = "https://github.com/aaryanrwt/kyrex"
+documentation = "https://github.com/aaryanrwt/kyrex"
+readme = "README.md"
 
 [lib]
 name = "kyrex_rust"
 crate-type = ["cdylib"]
 
 [dependencies]
-pyo3 = { version = "0.21.2", features = ["extension-module"] }
-rusqlite = { version = "0.31.0", features = ["bundled"] }
-sha2 = "0.10.8"
-tar = "0.4.40"
-zstd = "0.13.1"
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-chrono = "0.4.38"
-hex = "0.4.3"
+pyo3 = { version = "0.24.1", features = ["extension-module"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+sha2 = "0.10"
+tar = "0.4"
+zstd = "0.13"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = "0.4"
+hex = "0.4"

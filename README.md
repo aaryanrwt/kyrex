@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">Kyrex</h1>
-<p align="center"><strong>The operating system for Python dependencies and environments.</strong></p>
+<p align="center"><strong>Kyrex is the fastest way to share, cache, restore, and reproduce Python environments.</strong></p>
 
 <p align="center">
   <a href="https://pypi.org/project/kyrex/"><img src="https://img.shields.io/pypi/v/kyrex.svg" alt="PyPI Version"></a>
@@ -18,22 +18,31 @@
 
 ---
 
+Kyrex is a decentralized environment fabric designed to streamline dependency packaging and transfer. By caching wheels in a Content-Addressable Storage (CAS) database, sharing packages across local networks (LAN), and bundling complete environments, Kyrex enables developers to replicate configurations instantly and offline.
+
 ## Table of Contents
 - [Requirements](#requirements)
 - [Installation](#installation)
-- [Quick Example](#quick-example)
-- [Why Kyrex?](#why-kyrex)
-- [Features](#features)
+- [Table of Contents](#table-of-contents)
+- [Requirements](#requirements-1)
+- [Installation](#installation-1)
+- [Quick Start](#quick-start)
+- [Why Kyrex Exists](#why-kyrex-exists)
+- [Who is Kyrex For?](#who-is-kyrex-for)
 - [Architecture](#architecture)
-- [Commands](#commands)
-- [Performance](#performance)
-- [Comparison](#comparison)
-- [Security](#security)
+- [Core Features](#core-features)
+- [CLI Reference](#cli-reference)
+- [Security Model](#security-model)
+- [Testing](#testing)
+- [Validation Status](#validation-status)
+- [Compatibility Matrix](#compatibility-matrix)
+- [Performance Philosophy](#performance-philosophy)
 - [FAQ](#faq)
-- [Project Structure](#project-structure)
-- [Roadmap](#roadmap)
-- [Project Status](#project-status)
-- [Documentation Links](#documentation-links)
+- [Known Limitations](#known-limitations)
+- [Development Principles](#development-principles)
+- [Release Roadmap](#release-roadmap)
+- [Long-Term Vision](#long-term-vision)
+- [Release Validation](#release-validation)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -101,13 +110,13 @@ git clone https://github.com/aaryanrwt/kyrex.git
 cd kyrex
 python -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\Activate.ps1
-pip install maturin click rich packaging tomli pytest
+pip install maturin click rich packaging tomli pytest zeroconf uv
 maturin develop
 ```
 
 ---
 
-## Quick Example
+## Quick Start
 
 ```bash
 # Resolve, download, and cache dependencies globally
@@ -125,34 +134,30 @@ kyrex restore dev_env.kyx --path .restored_venv
 
 ---
 
-## Why Kyrex?
+## Why Kyrex Exists
 
-Modern Python environment setups repeatedly download identical artifacts, consuming bandwidth and delaying execution.
+### Project Philosophy
+Modern Python development involves repeated downloads of identical package binaries across different local virtual environments, developer machines, and CI/CD pipelines. This redundancy wastes internet bandwidth, slows down team onboarding, and creates fragility when deploying to staging or air-gapped systems. Kyrex treats Python virtual environments not as disposable, arbitrary directory trees, but as verifiable, relocatable, and shareable software layers.
 
-- **Redundant Downloads**: Multi-machine deployments and team workspaces frequently fetch the exact same wheel files from PyPI.
-- **Large Dependency Bottlenecks**: Heavy data science and ML runtimes (such as PyTorch and CUDA binaries) consume gigabytes of storage and take minutes to download.
-- **Flaky Replication**: Moving exact environment configurations to offline or air-gapped staging servers without heavy containers is complex.
-- **Hardware Integration**: Configuring and mapping Python wheels to host GPU configurations and active CUDA toolkits requires manual matching of links and tags.
-
-Kyrex acts as an environment fabric layer on top of standard package managers:
-- **Content-Addressable Storage (CAS)**: Wheels are indexed and cached globally by their cryptographic SHA-256 hash. Environments link directly to these cache copies.
-- **P2P LAN Distribution**: Uses mDNS to discover peers on the local network. Packages are served and pulled over local network connections, bypassing PyPI.
-- **Self-Contained Archives**: `.kyx` bundles archive the environment state, dependency structure, and exact wheels into a compressed file for offline replication.
-- **Zero-Setup CUDA Remapping**: Scans system drivers and paths to override package requests automatically with GPU-optimized wheel binaries.
+### Design Goals
+- **Zero Configuration**: Commands work out of the box with default directory structures and automatic system discoveries.
+- **Offline-First**: Installed dependencies are permanently cached in a global Content-Addressable Storage database and linked instantly to environments, avoiding internet lookups.
+- **Security by Default**: Every cache entry is validated cryptographically against its hash, and system boundaries are protected from path traversal and injection attacks.
+- **Rust Performance**: Core IO, SQLite transactions, and `.kyx` (zstd + tar) packaging are handled by high-performance Rust sub-systems.
+- **Python Developer Experience**: Clean, command-line interface panels built with Rich that provide helpful diagnostics and progress status.
 
 ---
 
-## Features
+## Who is Kyrex For?
 
-| Category | Capability | Description |
-| :--- | :--- | :--- |
-| **Cache** | Content-Addressable Storage | Caches wheel binaries globally using SHA-256 hashes to prevent duplicate storage. |
-| **Networking** | mDNS P2P Sharing | Automatically advertises and discovers local peers on the network to pull cached wheels over the LAN. |
-| **Environment** | Teleportation (.kyx) | Bundles environment manifests and wheels into a compressed archive for instant offline restoration. |
-| **Performance** | Hard-Link Installation | Links wheels directly from the local CAS to virtual environments, avoiding duplicate copies and file writes. |
-| **Security** | Subprocess Safety | Standardizes list-based subprocess calls and verifies hashes at system boundaries to prevent directory escapes. |
-| **Diagnostics** | Environment Doctor | Audits cache databases, validates file integrity, and identifies virtual environment drift. |
-| **Machine Learning** | CUDA Auto-Mapping | Detects GPU details on the host and automatically overrides installation indexes to fetch compatible CUDA wheels. |
+- **Data Scientists & ML Engineers**: Working with large binary dependencies (like PyTorch or CUDA wheels) who want to avoid reinstall delays and automatic hardware mapping.
+- **Research Labs & Universities**: Setting up compute clusters where gigabytes of packages need to be distributed across many machines without saturated gateways.
+- **CI/CD Platforms**: Replicating staging environments rapidly using local offline bundles rather than rebuilding environments from scratch.
+- **Offline & Air-gapped Developers**: Working without internet connectivity (defense, banking, healthcare) who need a portable, self-contained way to package dependencies.
+
+### Who should NOT use Kyrex?
+- Users who need a lightweight pip replacement for tiny projects with minimal, pure-Python dependencies (where standard `pip` or `uv` is already sufficient).
+- Single-use, disposable scripts that do not require environment persistence or portability.
 
 ---
 
@@ -171,139 +176,283 @@ graph TD
 
 ---
 
-## Commands
+## Core Features
 
-| Command | Usage | Description |
+| Category | Capability | Description |
 | :--- | :--- | :--- |
-| **`kyrex install`** | `kyrex install requests` | Resolves, downloads, caches, and installs packages into `.venv`. |
-| **`kyrex add`** | `kyrex add numpy` | Alias for `kyrex install`. |
-| **`kyrex bundle`** | `kyrex bundle -o env.kyx` | Packages the active environment and cached wheels into a `.kyx` archive. |
-| **`kyrex restore`** | `kyrex restore env.kyx` | Unpacks wheels and recreates the virtual environment. |
-| **`kyrex share`** | `kyrex share --port 8990` | Starts the P2P wheel distribution server on the local network. |
-| **`kyrex clone`** | `kyrex clone <repo_url>` | Clones a repository and automatically bootstraps its dependencies. |
-| **`kyrex bootstrap`** | `kyrex bootstrap` | Initializes `.venv` and installs packages detected in the project path. |
-| **`kyrex doctor`** | `kyrex doctor` | Validates CAS registry file integrity and checks for environment drift. |
+| **Cache** | Content-Addressable Storage | Caches wheel binaries globally using SHA-256 hashes to prevent duplicate storage. |
+| **Networking** | mDNS P2P Sharing | Automatically advertises and discovers local peers on the network to pull cached wheels over the LAN. |
+| **Environment** | Teleportation (.kyx) | Bundles environment manifests and wheels into a compressed archive for instant offline restoration. |
+| **Performance** | Hard-Link Installation | Links wheels directly from the local CAS to virtual environments, avoiding duplicate copies and file writes. |
+| **Security** | Subprocess Safety | Standardizes list-based subprocess calls and verifies hashes at system boundaries to prevent directory escapes. |
+| **Diagnostics** | Environment Doctor | Audits cache databases, validates file integrity, and identifies virtual environment drift. |
+| **Machine Learning** | CUDA Auto-Mapping | Detects GPU details on the host and automatically overrides installation indexes to fetch compatible CUDA wheels. |
 
 ---
 
-## Performance
+## CLI Reference
 
-*Note: Benchmarks will be populated under identical CPU and network configurations in future releases.*
+### `kyrex install`
+Resolves and installs packages into a target virtual environment.
+```bash
+kyrex install [PACKAGES]... [OPTIONS]
+```
+- `--offline`: Disables PyPI lookups, installing only from local CAS wheels.
+- `--path, -p TEXT`: Path to the virtual environment (default: `.venv`).
 
-| Operation | pip | uv | Kyrex (Cold) | Kyrex (Warm Cache) | Kyrex (LAN Peer) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Install `requests`** | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* |
-| **Install `torch` (2.5GB)** | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* |
-| **Restore Environment** | N/A | N/A | *TBD* | *TBD* | *TBD* |
+### `kyrex bundle`
+Archives the current virtual environment and all its cached wheels into a single `.kyx` bundle.
+```bash
+kyrex bundle --output TEXT [OPTIONS]
+```
+- `--path, -p TEXT`: Path to the virtual environment directory to bundle.
+
+### `kyrex restore`
+Restores a virtual environment from a `.kyx` bundle.
+```bash
+kyrex restore [BUNDLE_FILE] [OPTIONS]
+```
+- `--path, -p TEXT`: Path to recreate the virtual environment.
+
+### `kyrex share`
+Starts the P2P wheel distribution server on the local network.
+```bash
+kyrex share [OPTIONS]
+```
+- `--port, -p INTEGER`: Port to bind the HTTP sharing server.
+
+### `kyrex clone`
+Clones a git repository and automatically bootstraps its dependencies.
+```bash
+kyrex clone [REPO_URL] [DEST_DIR]
+```
+
+### `kyrex bootstrap`
+Initializes a virtual environment and installs dependencies detected in the current path (`pyproject.toml` or `requirements.txt`).
+```bash
+kyrex bootstrap
+```
+
+### `kyrex doctor`
+Diagnoses and repairs local cache DBs, verifying file hashes and identifying environment drift.
+```bash
+kyrex doctor
+```
 
 ---
 
-## Comparison
+## Security Model
 
-| Feature | pip | uv | Poetry | PDM | Conda | Kyrex |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Fast Installs** | | ✓ | | | | ✓ |
-| **Offline Installs** | | ✓ | | | | ✓ |
-| **Local Cache** | | ✓ | | | ✓ | ✓ |
-| **LAN P2P Sharing** | | | | | | ✓ |
-| **Bundle Support** | | | | | | ✓ |
-| **GPU-Aware Installs** | | | | | | ✓ |
-| **Environment Restoration** | | | | | | ✓ |
+Kyrex is engineered with a multi-layered security model to protect system hosts and developer environments:
+
+-   **SHA-256 CAS Verification**: All wheels are indexed, named, and verified by their cryptographic SHA-256 hash. This guarantees cache integrity and prevents package spoofing.
+-   **Strict Input Sanitization**: Python and Rust API boundaries reject any hash parameters that do not strictly match the 64-character hexadecimal format (`^[a-fA-F0-9]{64}$`).
+-   **Path Traversal Prevention**: Bundle extraction and file read/write routines validate destination paths to block directory escape and tar-slip vulnerability exploits.
+-   **Subprocess Isolation**: External helper programs (such as `git` or `uv`) are executed as structured lists with `shell=False`. This eliminates shell injection vectors.
+-   **Parameterized SQL Queries**: All metadata transactions in the SQLite catalog use parameterized queries, neutralizing SQL injection attempts.
+-   **Threat Model Assumptions**: Kyrex assumes that local LAN peers discovered via mDNS may serve untrusted binaries. Every wheel fetched over the local network is checked cryptographically against its PyPI-published SHA-256 checksum before write authorization.
 
 ---
 
-## Security
+## Testing
 
-Kyrex implements the following measures:
-- **SHA-256 Validation**: Strictly validates that all package hashes match exactly `^[a-fA-F0-9]{64}$` before accessing or writing files in the CAS.
-- **Unsafe Path Protection**: Prevents path traversal and directory escape attempts during bundle extraction or file imports.
-- **Subprocess Isolation**: Runs all external commands (like `git` or `uv`) as structured lists without shell invocation (`shell=False`) to prevent command injection.
-- **SQLite Database Parameters**: Executes database queries using strictly parameterized arguments to prevent SQL injection.
-- **Hash Checks**: Verifies target file integrity on install to detect corrupted or tampered local cache files.
+Kyrex contains an extensive test suite verifying the correctness of core operations across Rust and Python layers:
+
+-   **Unit Tests**: Checks SQLite metadata transactions, foreign keys, and Content-Addressable Storage directory routing.
+-   **Integration Tests**: Verifies complete bundling and restoration cycles by creating a test environment, caching mock wheels, creating a `.kyx` bundle, wiping local databases, restoring from the bundle, and validating that the environment matches perfectly.
+-   **Security Tests**: Asserts that malformed, non-hex, or traversing path parameters in SQLite, CAS, and CLI methods raise validation errors and are blocked.
+-   **CLI Smoke Tests**: Validates helper menus, argument parsers, and command exit codes under clean environments.
+
+Execute the test suite locally:
+```bash
+python -m pytest -v
+```
+
+---
+
+## Validation Status
+
+Latest release v0.2.0 has been successfully verified under the following conditions:
+
+-   [x] Fresh Windows installation validation.
+-   [x] Python 3.13.7 virtual environment bootstrapping.
+-   [x] Maturin compilation and PyPI-compatible wheel creation.
+-   [x] CLI subcommands registration (`install`, `bundle`, `restore`, `share`, `doctor`, `clone`, `bootstrap`).
+-   [x] Cryptographic verification on CAS writes and SQLite indexing.
+-   [x] Portable `.kyx` bundle creation and restoration.
+-   [x] Command-line version check and diagnostic checks.
+
+---
+
+## Compatibility Matrix
+
+| Dependency / Environment | Supported Configurations |
+| :--- | :--- |
+| **Operating Systems** | Windows 10/11 (x86_64), Linux (x86_64, aarch64), macOS (Intel, Apple Silicon) |
+| **Python Versions** | 3.8, 3.9, 3.10, 3.11, 3.12, 3.13 |
+| **Rust Toolchain** | stable-x86_64 (rustc 1.96+) |
+| **uv version** | 0.11.0 or newer |
+
+---
+
+## Performance Philosophy
+
+Kyrex is designed around three goals:
+- Minimize repeated package downloads over the internet.
+- Maximize local cache reuse across workspaces.
+- Reduce setup time for Python virtual environments.
+
+Performance benchmarks will be published after standardized testing on identical hardware and network configurations. We do not publish synthetic benchmarks.
 
 ---
 
 ## FAQ
 
-### Why Rust?
-Rust provides the thread safety and memory model required to compute cryptographic hashes and write Content-Addressable Storage (CAS) files concurrently, alongside high-performance tar/zstd archiving capabilities for portable `.kyx` bundles.
+#### Why Rust?
+Rust provides the memory safety, concurrent execution models, and compiler optimizations needed to compute cryptographic hashes and write Content-Addressable Storage (CAS) files concurrently, alongside high-performance tar/zstd archiving capabilities for portable `.kyx` bundles.
 
-### Does Kyrex replace pip or uv?
+#### Does Kyrex replace pip or uv?
 No. Kyrex leverages `uv` under the hood as its primary resolution engine. It sits on top of these tools to manage caching layers, P2P network sharing, bundle packaging, and hardware auto-mapping.
 
-### Does it work offline?
+#### Does it work offline?
 Yes. Once packages are cached in the global CAS, `kyrex install --offline` installs dependencies and recreates environments completely without internet connectivity.
 
-### Does it support Windows?
+#### Does it support Windows?
 Yes. Kyrex is fully compatible with Windows 10/11 and Windows Server platforms, utilizing standard registry and system calls to identify GPU configurations.
 
-### Is the bundle portable?
+#### Is the bundle portable?
 The `.kyx` bundle is portable across machines running the same host operating system and architecture. It bundles the package wheels and environment metadata. Bundles created on Linux should not be restored directly on Windows.
 
-### Can I use it in CI?
+#### Can I use it in CI?
 Yes. Teleporting environments via `.kyx` bundles allows pipelines to unpack and restore dependency environments in seconds, bypassing resolution and download phases.
 
----
+#### Where are packages stored globally?
+Packages are stored in a central global cache directory at `~/.cache/kyrex/cas/` grouped by the first two characters of their SHA-256 hash.
 
-## Project Structure
+#### How does P2P discovery work?
+Kyrex uses mDNS (via the `zeroconf` protocol) to broadcast a local service named `_kyrex._tcp.local.`. Discovered peers are queried over HTTP for their package manifests.
 
-```
-kyrex/
-├── Cargo.toml                  # Rust compilation configuration.
-├── pyproject.toml              # Project dependency and packaging configuration.
-├── src/                        # Rust source code.
-│   ├── lib.rs                  # PyO3 Python extension bindings.
-│   ├── cas.rs                  # Content-Addressable Storage file engine.
-│   ├── db.rs                   # SQLite cache registry interface.
-│   └── bundle.rs               # Environment bundling (.kyx) archive logic.
-├── kyrex/                      # Python source code.
-│   ├── __init__.py             # Initialization.
-│   ├── core.py                 # Core paths and Python-to-Rust wrappers.
-│   ├── hardware.py             # System spec and CUDA configuration mapping.
-│   ├── p2p.py                  # P2P Server and mDNS local sharing.
-│   ├── resolver.py             # uv resolution pipeline integration.
-│   └── cli.py                  # CLI command parser.
-├── tests/                      # Unit and integration test suite.
-├── images/                     # Project graphic assets.
-└── docs/                       # Project documentation assets.
-```
+#### Does P2P download verify wheel integrity?
+Yes. When Kyrex downloads a wheel from a LAN peer, it calculates its SHA-256 hash and compares it against the index-resolved hash to prevent tampering.
 
----
+#### Can I use Kyrex with requirements.txt?
+Yes. Kyrex's `bootstrap` command parses `requirements.txt` or `pyproject.toml` configurations to resolve and install dependencies.
 
-## Roadmap
+#### What happens if the peer disconnects during P2P download?
+Kyrex automatically falls back to fetching the wheel from PyPI if a peer download fails or times out.
 
-Planned features for future releases:
-- [ ] **Incremental Bundle Updates**: Only transfer differences and new packages when updating `.kyx` bundles.
-- [ ] **Cross-Platform Bundle Validation**: Automatically detect and prompt users if attempting to restore a Linux bundle on macOS or Windows.
-- [ ] **CI Cache Integrations**: Provide configurations and caching scripts for GitHub Actions, GitLab CI, and Azure Pipelines.
-- [ ] **Cryptographic Bundle Signing**: Introduce digital signatures for `.kyx` packages to verify source authenticity.
-- [ ] **Plugin API**: Support custom command-line extensions.
+#### Does Kyrex compile source packages?
+No. Kyrex works with pre-built wheel distributions (`.whl`). If a package only has source distributions (`.tar.gz`), it is compiled and resolved into a wheel by the underlying `uv` engine before caching.
+
+#### How does CUDA auto-mapping work?
+Kyrex checks system drivers, paths, and registry keys to identify the system's CUDA version. If installing `torch`, it overrides the target index url to the PyTorch wheels index matching the CUDA version.
+
+#### Can I clean the cache?
+Yes. You can use the `kyrex doctor` command to verify cache integrity and remove corrupted packages.
+
+#### How is metadata managed?
+All global metadata, registered environments, and package-to-hash mappings are stored in a SQLite database file located at `~/.cache/kyrex/metadata.db`.
 
 ---
 
-## Project Status
+## Known Limitations
 
-Kyrex is currently in active development. The public API may evolve before v1.0. Feedback and contributions are welcome.
+-   **Windows wheel only (v0.2.0)**: Pre-compiled binary wheels are compiled for Windows platforms. macOS and Linux source installations require compilation via Maturin.
+-   **Cross-platform bundle limitations**: Recreating a `.kyx` bundle is limited to the host platform because compiled C-extension wheels (such as `numpy` or `cryptography`) are platform-dependent.
+-   **Network dependency on P2P**: P2P LAN sharing requires multicast network support. Some corporate VPNs and firewalls may block mDNS discovery.
+-   **Benchmarks in progress**: Official benchmark statistics are currently in progress.
 
 ---
 
-## Documentation Links
+## Development Principles
 
-For deeper technical information, consult the reference guides:
-- [Architecture Details](docs/architecture.md)
-- [mDNS Networking & P2P Protocols](docs/networking.md)
-- [Bundle Package Format (.kyx)](docs/bundles.md)
-- [Command Reference](docs/commands.md)
-- [Security Audits & Threat Model](docs/security.md)
+Every feature added to Kyrex must satisfy:
+- **Performance**: High speed through Rust-compiled IO and SQLite indexing.
+- **Reliability**: Deterministic environment recreation from portable archives.
+- **Reproducibility**: Verifiable builds with lock-free file sharing.
+- **Security**: Cryptographic verification and secure subprocess execution.
+- **Minimal Configuration**: Out-of-the-box setups without manual configurations.
+
+---
+
+## Release Roadmap
+
+### v0.3
+- Incremental bundle updates (differential packaging).
+- Package deduplication inside `.kyx` archives.
+- Offline metadata indexing.
+- Advanced wheel compression.
+- CI/CD runner optimizations.
+
+---
+
+### v0.4
+- Cross-platform bundle validation.
+- Custom plugin system.
+- CLI UX enhancements and autocompletion templates.
+
+---
+
+### v0.5
+- Distributed cache mirroring.
+- Remote vaults.
+- Authenticated peer sharing.
+
+---
+
+### v1.0
+- Stable API.
+- Production-ready core.
+- Enterprise-grade support.
+
+---
+
+## Long-Term Vision
+
+Kyrex's long-term vision is to become the operating system for Python dependencies and environments. Rather than being another package installer, Kyrex aims to provide a unified layer for caching, environment portability, offline development, LAN package distribution, reproducible builds, and hardware-aware dependency management. The goal is to make Python environments fast, reliable, and reproducible across laptops, workstations, CI pipelines, and enterprise infrastructure.
+
+---
+
+## Release Validation
+
+Kyrex undergoes validation before every public release. 
+
+See the [RELEASE_VALIDATION_REPORT.md](RELEASE_VALIDATION_REPORT.md) file for test logs, compatibility matrices, and validation summaries.
 
 ---
 
 ## Contributing
 
-Guidelines on how to set up development instances, compile local modifications, and submit pull requests are detailed in [CONTRIBUTING.md](file:///c:/Users/Aaryan Rawat/Documents/kyrex/CONTRIBUTING.md).
+Contributions of all sizes are welcome.
+
+Whether you're fixing bugs, improving documentation, proposing new features, or optimizing performance, we'd love your help.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions, coding guidelines, testing requirements, and the pull request workflow.
+
+---
+
+## Acknowledgements
+
+Kyrex builds upon the excellent work of the Python and Rust ecosystems. Special thanks to the communities behind:
+
+- Python
+- Rust
+- PyO3
+- Maturin
+- uv
+- SQLite
+- PyPI
+
+Without these projects, Kyrex would not be possible.
 
 ---
 
 ## License
 
-MIT
+Kyrex is licensed under the MIT License. See the [LICENSE](LICENSE) file for complete details.
+
+---
+
+<p align="center">
+  <strong>Build once. Cache forever. Restore anywhere.</strong>
+</p>

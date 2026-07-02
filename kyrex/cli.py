@@ -36,6 +36,7 @@ def header():
     ))
 
 @click.group()
+@click.version_option("0.2.0", "--version", "-v", message="%(version)s")
 def app():
     """Kyrex: Decentralized Environment Fabric for Python."""
     pass

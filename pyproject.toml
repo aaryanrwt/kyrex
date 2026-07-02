@@ -1,28 +1,25 @@
 [build-system]
-requires = ["maturin>=1.5,<2.0"]
+requires = ["maturin>=1.8,<2.0"]
 build-backend = "maturin"
 
 [project]
 name = "kyrex"
 version = "0.2.0"
 description = "The operating system for Python dependencies and environments."
-requires-python = ">=3.8"
 readme = "README.md"
+requires-python = ">=3.8"
 license = { text = "MIT" }
 authors = [
     { name = "Aaryan Rawat", email = "akirawat2007@gmail.com" }
 ]
 keywords = [
     "python",
+    "rust",
     "package-manager",
-    "dependency-manager",
     "offline",
-    "cas",
-    "developer-tools",
-    "p2p",
-    "environment",
-    "virtualenv",
-    "rust"
+    "dependency-management",
+    "cli",
+    "developer-tools"
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -46,7 +43,15 @@ dependencies = [
     "rich>=12.0.0",
     "packaging>=22.0",
     "tomli>=2.0.0; python_version < '3.11'",
+    "zeroconf>=0.60.0",
+    "uv>=0.1.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/aaryanrwt/kyrex"
+Repository = "https://github.com/aaryanrwt/kyrex"
+Issues = "https://github.com/aaryanrwt/kyrex/issues"
+Documentation = "https://github.com/aaryanrwt/kyrex"
 
 [project.scripts]
 kyrex = "kyrex.cli:app"
