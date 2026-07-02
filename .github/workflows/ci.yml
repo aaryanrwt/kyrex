@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.9", "3.10", "3.11", "3.12"]
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Set up Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        components: clippy, rustfmt
+
+    - name: Install uv and build requirements
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install maturin pytest click rich packaging tomli
+
+    - name: Check Rust Formatting
+      run: cargo fmt --check
+
+    - name: Check Rust Clippy Lints
+      run: cargo clippy --all-targets -- -D warnings
+
+    - name: Build and Install Local Extension
+      run: maturin develop --features pyo3/extension-module
+
+    - name: Run Test Suite
+      run: pytest
+
+    - name: Run Smoke Tests
+      run: |
+        kyrex --help
+        kyrex doctor --help
+        kyrex install --help
+        kyrex share --help
+        kyrex bundle --help
+        kyrex restore --help
+        kyrex clone --help
+        kyrex bootstrap --help
