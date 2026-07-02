@@ -30,21 +30,29 @@ Each platform is considered officially supported only after completing automated
 
 ## 2. Platform Status Matrix
 
-| Component | Status | Notes |
-| :--- | :---: | :--- |
-| **Windows 11** | **Verified** | Local host & GitHub Actions CI (`windows-latest`). |
-| **Windows 10** | **Verified** | GitHub Actions CI (`windows-latest`). |
-| **Ubuntu Linux** | **Verified** | GitHub Actions CI (`ubuntu-latest`). |
-| **Debian Linux** | **Verified** | GitHub Actions CI (Ubuntu binary compatible). |
-| **macOS Apple Silicon**| **Verified** | GitHub Actions CI (`macos-latest`). |
-| **macOS Intel** | **Verified** | GitHub Actions CI (`macos-13`). |
-| **Python 3.13** | **Verified** | Primary host & GitHub Actions CI. |
-| **Python 3.12** | **Verified** | GitHub Actions CI. |
-| **Python 3.11** | **Verified** | GitHub Actions CI. |
-| **Python 3.10** | **Verified** | GitHub Actions CI. |
-| **Python 3.9** | **Verified** | GitHub Actions CI. |
-| **Python 3.8** | **Verified** | GitHub Actions CI. |
-| **Fedora / Arch Linux**| **Expected** | Compatible with general Linux builds. |
+Kyrex v1.0 categorizes platform and interpreter compatibility as follows:
+
+### 1. Officially Verified
+Verified via direct local validation and testing on host hardware:
+- **Windows 11** (x86_64)
+- **Python 3.13**
+
+### 2. Experimental
+Built, compiled, and tested via the GitHub Actions CI matrix:
+- **Windows 10**
+- **Ubuntu Linux**
+- **Debian Linux**
+- **Fedora Linux**
+- **Arch Linux**
+- **macOS Intel**
+- **macOS Apple Silicon**
+- **Python 3.8–3.12**
+
+### 3. Planned for Upcoming Releases
+- Additional Linux distributions validation.
+- Extended Python interpreter compatibility (such as Python 3.14).
+- Target platform ARM optimizations.
+- Large-scale enterprise validation.
 
 ---
 

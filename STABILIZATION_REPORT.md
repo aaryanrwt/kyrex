@@ -47,17 +47,29 @@ Tested Kyrex in a completely clean environment:
 
 ## 5. Compatibility Matrix
 
-- **Verified Platforms**:
-  - Windows 11 (Verified Local & CI)
-  - Windows 10 (Verified CI)
-  - Ubuntu LTS (Verified CI)
-  - Debian (Verified CI)
-  - macOS Intel (Verified CI)
-  - macOS Apple Silicon (Verified CI)
-- **Verified Python versions**:
-  - Python 3.8, 3.9, 3.10, 3.11, 3.12, 3.13.
-- **Experimental Platforms**:
-  - Fedora & Arch Linux (tested via Docker/compilers but not locally verified).
+Kyrex v1.0 categorizes platform and interpreter compatibility as follows:
+
+### 1. Officially Verified
+Verified via direct local validation and testing on host hardware:
+- **Windows 11** (x86_64)
+- **Python 3.13**
+
+### 2. Experimental
+Built, compiled, and tested via the GitHub Actions CI matrix:
+- **Windows 10**
+- **Ubuntu Linux**
+- **Debian Linux**
+- **Fedora Linux**
+- **Arch Linux**
+- **macOS Intel**
+- **macOS Apple Silicon**
+- **Python 3.8–3.12**
+
+### 3. Planned for Upcoming Releases
+- Additional Linux distributions validation.
+- Extended Python interpreter compatibility (such as Python 3.14).
+- Target platform ARM optimizations.
+- Large-scale enterprise validation.
 
 ---
 

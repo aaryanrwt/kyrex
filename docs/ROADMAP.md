@@ -109,13 +109,18 @@ Kyrex's viral potential stems from solving deeply frustrating, expensive, and re
 -   **`kyrex sandbox` (Alpha)**: Initial Wasm/seccomp sandboxing for `setup.py` execution during install.
 -   **CLI Experience**: Focus on intuitive, "magical" commands.
 
-### v1 (Stable Release)
--   **Robust `kyrex share`**: Production-ready P2P distribution with robust error handling, connection management, and fallback mechanisms.
--   **Enhanced `kyrex sandbox`**: Configurable sandboxing policies, detailed security alerts, and integration with `kyrex run` for optional runtime sandboxing.
--   **`kyrex bundle` (Beta)**: Initial implementation of self-contained executable bundling for simple Python applications.
--   **`kyrex mirror` (Alpha)**: Basic caching proxy functionality.
--   **Plugin Architecture**: Stable API for Python-based plugins.
--   **Documentation**: Comprehensive user guides, API references, and security whitepapers.
+### v1.0 (Stable Release)
+-   **Content-Addressable Cache**: Full implementation of the CAS for local package storage, deduplication, and hard-linking.
+-   **Declarative Lockfiles**: Reproducible `.kyx.lock` formats.
+-   **Diagnostics & Doctor**: `kyrex doctor --report` ZIP exporter and `--fix` repairs.
+-   **P2P share & Parallel downloads**: ThreadPoolExecutor downloads and LAN peer sharing.
+-   **Bundle teleportation**: Creating and offline restoring `.kyx` environment archives.
+
+### v1.1 (Upcoming Release)
+-   **Full Cross-Platform Verification**: Validation of Windows 10, Ubuntu, Debian, Fedora, Arch Linux, macOS Intel, and macOS Apple Silicon.
+-   **Python 3.8–3.12 Validation**: Complete suite checks.
+-   **Enhanced Sandbox**: Configurable sandboxing policies and runtime sandboxing.
+-   **Plugin Architecture**: Stable API templates.
 
 ### v2 (Growth & Enterprise Features)
 -   **`kyrex bundle` (Stable)**: Full support for complex applications, including C-extensions and resource embedding.

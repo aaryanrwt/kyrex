@@ -41,6 +41,6 @@ This checklist tracks the quality assurance gates that must be satisfied before 
 
 - [ ] **Documentation Review**
   - [ ] All repository documentation pages use relative links.
-  - [ ] `docs/architecture.md` covers CAS, SQLite, `.kyx`, and mDNS execution models.
-  - [ ] `docs/benchmarks.md` records 10-20 run statistics (min, max, median, standard deviation).
+  - [ ] `ARCHITECTURE_REPORT.md` covers CAS, SQLite, `.kyx`, and mDNS execution models.
+  - [ ] `BENCHMARK_REPORT.md` records 10-20 run statistics (min, max, median, standard deviation).
   - [ ] Threat model, non-goals, and known limitations are clearly documented.
