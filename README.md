@@ -9,7 +9,7 @@
   <a href="https://pypi.org/project/kyrex/"><img src="https://img.shields.io/pypi/v/kyrex.svg" alt="PyPI Version"></a>
   <a href="https://pypi.org/project/kyrex/"><img src="https://img.shields.io/pypi/pyversions/kyrex.svg" alt="Python Versions"></a>
   <a href="https://github.com/aaryanrwt/kyrex"><img src="https://img.shields.io/badge/Rust-stable-orange.svg" alt="Rust Version"></a>
-  <a href="https://github.com/aaryanrwt/kyrex/actions"><img src="https://github.com/aaryanrwt/kyrex/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
+  <a href="https://github.com/aaryanrwt/kyrex/actions/workflows/ci.yml"><img src="https://github.com/aaryanrwt/kyrex/actions/workflows/ci.yml/badge.svg?event=push" alt="Kyrex CI"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License"></a>
   <a href="https://github.com/aaryanrwt/kyrex"><img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS-blue.svg" alt="Platforms"></a>
   <a href="https://github.com/astral-sh/uv"><img src="https://img.shields.io/badge/uv-compatible-green.svg" alt="uv Compatible"></a>
