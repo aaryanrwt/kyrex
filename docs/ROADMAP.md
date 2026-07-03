@@ -118,7 +118,7 @@ Kyrex's viral potential stems from solving deeply frustrating, expensive, and re
 
 ### v1.1 (Upcoming Release)
 -   **Full Cross-Platform Verification**: Validation of Windows 10, Ubuntu, Debian, Fedora, Arch Linux, macOS Intel, and macOS Apple Silicon.
--   **Python 3.8–3.12 Validation**: Complete suite checks.
+-   **Python 3.10–3.12 Validation**: Complete suite checks.
 -   **Enhanced Sandbox**: Configurable sandboxing policies and runtime sandboxing.
 -   **Plugin Architecture**: Stable API templates.
 

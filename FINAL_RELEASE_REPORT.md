@@ -28,7 +28,7 @@ Kyrex v1.0 represents the public-ready, production-grade release of the Dependen
 
 All verification checks were run on a clean host system:
 - **Operating System**: Windows 11 Home (win32, x86_64)
-- **Python Version**: CPython 3.13.7 (CPython 3.8-3.12 verified via CI)
+- **Python Version**: CPython 3.13.7 (CPython 3.10-3.12 verified via CI)
 - **Rust Toolchain**: rustc 1.96.1 (31fca3adb 2026-06-26), cargo 1.96.1
 - **Maturin version**: 1.14.1
 - **SQLite version**: 3.45.1
@@ -42,7 +42,7 @@ Summarizing the Kyrex v1.0 codebase and release components:
 - **Python source files**: 7
 - **CLI Commands**: 15
 - **Tests**: 8
-- **Supported Python versions**: 3.8–3.13 (Python 3.14 support will be added once upstream dependencies like PyO3 officially support it)
+- **Supported Python versions**: 3.10–3.13 (Python 3.14 support will be added once upstream dependencies like PyO3 officially support it)
 - **Supported operating systems**: Windows, Linux, macOS
 
 ---
@@ -151,7 +151,7 @@ Built, compiled, and tested via the GitHub Actions CI matrix:
 - **Arch Linux**
 - **macOS Intel**
 - **macOS Apple Silicon**
-- **Python 3.8–3.12**
+- **Python 3.10–3.12**
 
 ### 3. Planned for Upcoming Releases
 - Additional Linux distributions validation.

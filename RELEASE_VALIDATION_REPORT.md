@@ -45,12 +45,12 @@ A comprehensive audit was performed across all workspace files:
 
 ## 4. Release Statistics
 
-Summarizing the Kyrex v0.2 codebase and release components:
+Summarizing the Kyrex v1.0.0 codebase and release components:
 - **Rust source files**: 5
 - **Python source files**: 7
 - **CLI Commands**: 15
 - **Tests**: 8
-- **Supported Python versions**: 3.8–3.13
+- **Supported Python versions**: 3.10–3.13
 - **Supported operating systems**: Windows, Linux, macOS
 
 ---
@@ -171,7 +171,7 @@ Built, compiled, and tested via the GitHub Actions CI matrix:
 - **Arch Linux**
 - **macOS Intel**
 - **macOS Apple Silicon**
-- **Python 3.8–3.12**
+- **Python 3.10–3.12**
 
 ### 3. Planned for Upcoming Releases
 - Additional Linux distributions validation.

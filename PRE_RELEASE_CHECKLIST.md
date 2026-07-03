@@ -29,7 +29,7 @@ This checklist tracks the quality assurance gates that must be satisfied before 
   - [ ] Fresh installation validation passes on Windows 11 without using cached assets.
   - [ ] Editable installation runs successfully (`pip install -e .`).
   - [ ] Local wheels installation runs successfully.
-  - [ ] Python 3.8-3.13 targeted compatibility checked.
+  - [ ] Python 3.10-3.13 targeted compatibility checked.
 
 - [ ] **CLI & Functional Hardening**
   - [ ] `kyrex doctor --report` generates support zip bundles correctly.

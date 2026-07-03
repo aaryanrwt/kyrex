@@ -31,5 +31,5 @@ The pipeline validation checks are categorized by validation status:
 The pipeline is defined in `.github/workflows/ci.yml` and targets:
 - Trigger events: `push` and `pull_request` on `main` / `master`.
 - Matrices: Windows (latest), Ubuntu (latest), macOS (latest).
-- Python matrix: 3.8, 3.9, 3.10, 3.11, 3.12, 3.13.
+- Python matrix: 3.10, 3.11, 3.12, 3.13.
 - Rust matrix: Stable, Beta, Nightly.

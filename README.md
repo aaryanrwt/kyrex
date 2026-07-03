@@ -62,7 +62,7 @@ Kyrex v1.0 targets support for:
 Before installing Kyrex, ensure the following tools and system configurations are available:
 
 #### Required Runtimes
-- **Python**: Python 3.8–3.13 (3.14 will be supported once upstream dependencies officially support it.)
+- **Python**: Python 3.10–3.13 (3.14 will be supported once upstream dependencies officially support it.)
   Check via: `python --version`
 - **Git**: Installed and registered in your system PATH.
   Check via: `git --version`
@@ -400,7 +400,7 @@ Built, compiled, and tested via the GitHub Actions CI matrix:
 - **Arch Linux**
 - **macOS Intel**
 - **macOS Apple Silicon**
-- **Python 3.8–3.12**
+- **Python 3.10–3.12**
 
 ### 3. Planned for Upcoming Releases
 - Additional Linux distributions validation.
@@ -508,7 +508,7 @@ For a detailed technical roadmap and market gap analysis, see [docs/ROADMAP.md](
 
 ### v1.1 (Planned)
 - Full cross-platform validation (Windows 10, Ubuntu, Debian, Fedora, Arch, macOS Intel & Apple Silicon).
-- Complete Python 3.8–3.12 validation.
+- Complete Python 3.10–3.12 validation.
 - Multi-platform bundle validations.
 - Custom plugin system templates.
 - Shell autocompletion profiles.

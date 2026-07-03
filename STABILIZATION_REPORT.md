@@ -6,9 +6,9 @@ This document records the quality assurance verification, bug fixes, and compati
 
 ## 1. Bugs Found & Fixed
 
-1. **Python 3.8-3.11 Incompatible backslash inside f-strings**:
+1. **Python 3.10-3.11 Incompatible backslash inside f-strings**:
    - *Root Cause*: Enclosing backslash escape characters (`\n`) directly in f-string expression braces is a syntax error in Python versions older than 3.12 (e.g. `{"\n".join(installed_packages)}`).
-   - *Fix*: Refactored `kyrex/core.py` to evaluate the package joining expression outside the f-string block, storing it in `packages_str` and printing `{packages_str}`. This makes Kyrex fully compatible with Python 3.8-3.13.
+   - *Fix*: Refactored `kyrex/core.py` to evaluate the package joining expression outside the f-string block, storing it in `packages_str` and printing `{packages_str}`. This makes Kyrex fully compatible with Python 3.10-3.13.
 2. **CLI `verify` Command Redefinition conflict**:
    - *Root Cause*: Defining two Python functions named `verify` (one for `kyrex cache verify` and one for `kyrex verify` bundle) caused the latter function to overwrite the former in the namespace. This broke the Click command routing for the `cache verify` subcommand.
    - *Fix*: Renamed the first function to `cache_verify` and the second to `verify_bundle`, and bound them explicitly using Click names: `@cache.command(name="verify")` and `@app.command(name="verify")`. This preserves correct command routing without redefinition conflicts.
@@ -63,7 +63,7 @@ Built, compiled, and tested via the GitHub Actions CI matrix:
 - **Arch Linux**
 - **macOS Intel**
 - **macOS Apple Silicon**
-- **Python 3.8–3.12**
+- **Python 3.10–3.12**
 
 ### 3. Planned for Upcoming Releases
 - Additional Linux distributions validation.
