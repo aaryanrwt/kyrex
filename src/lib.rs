@@ -1,9 +1,9 @@
-use pyo3::prelude::*;
 use pyo3::exceptions::{PyIOError, PyRuntimeError};
+use pyo3::prelude::*;
 
+mod bundle;
 mod cas;
 mod db;
-mod bundle;
 
 fn to_io_err(err: std::io::Error) -> PyErr {
     PyIOError::new_err(err.to_string())
@@ -21,7 +21,9 @@ fn init_db(db_path: &str) -> PyResult<()> {
 #[pyfunction]
 fn add_cas_file(db_path: &str, hash: &str, file_name: &str, file_size: u64) -> PyResult<()> {
     if !cas::is_valid_hash(hash) {
-        return Err(pyo3::exceptions::PyValueError::new_err("Invalid SHA-256 hash"));
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "Invalid SHA-256 hash",
+        ));
     }
     db::add_cas_file(db_path, hash, file_name, file_size).map_err(to_db_err)
 }
@@ -40,9 +42,12 @@ fn register_env_package(
     wheel_hash: &str,
 ) -> PyResult<()> {
     if !cas::is_valid_hash(wheel_hash) {
-        return Err(pyo3::exceptions::PyValueError::new_err("Invalid SHA-256 hash"));
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "Invalid SHA-256 hash",
+        ));
     }
-    db::register_env_package(db_path, env_path, package_name, version, wheel_hash).map_err(to_db_err)
+    db::register_env_package(db_path, env_path, package_name, version, wheel_hash)
+        .map_err(to_db_err)
 }
 
 #[pyfunction]
@@ -63,7 +68,9 @@ fn get_all_cas_files(db_path: &str) -> PyResult<Vec<(String, String, u64)>> {
 #[pyfunction]
 fn remove_cas_file(db_path: &str, hash: &str) -> PyResult<()> {
     if !cas::is_valid_hash(hash) {
-        return Err(pyo3::exceptions::PyValueError::new_err("Invalid SHA-256 hash"));
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "Invalid SHA-256 hash",
+        ));
     }
     db::remove_cas_file(db_path, hash).map_err(to_db_err)
 }
@@ -76,9 +83,13 @@ fn calculate_hash(file_path: &str) -> PyResult<String> {
 #[pyfunction]
 fn get_cas_path(cas_dir: &str, hash: &str) -> PyResult<String> {
     if !cas::is_valid_hash(hash) {
-        return Err(pyo3::exceptions::PyValueError::new_err("Invalid SHA-256 hash"));
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "Invalid SHA-256 hash",
+        ));
     }
-    Ok(cas::get_cas_path(cas_dir, hash).to_string_lossy().into_owned())
+    Ok(cas::get_cas_path(cas_dir, hash)
+        .to_string_lossy()
+        .into_owned())
 }
 
 #[pyfunction]
@@ -106,6 +117,16 @@ fn extract_bundle(bundle_path: &str, cas_dir: &str) -> PyResult<String> {
     bundle::extract_bundle(bundle_path, cas_dir).map_err(to_io_err)
 }
 
+#[pyfunction]
+fn inspect_bundle(bundle_path: &str) -> PyResult<String> {
+    bundle::inspect_bundle(bundle_path).map_err(to_io_err)
+}
+
+#[pyfunction]
+fn verify_bundle(bundle_path: &str) -> PyResult<bool> {
+    bundle::verify_bundle(bundle_path).map_err(to_io_err)
+}
+
 /// A Python module implemented in Rust.
 #[pymodule]
 fn kyrex_rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -123,5 +144,7 @@ fn kyrex_rust(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(verify_cas_file, m)?)?;
     m.add_function(wrap_pyfunction!(create_bundle, m)?)?;
     m.add_function(wrap_pyfunction!(extract_bundle, m)?)?;
+    m.add_function(wrap_pyfunction!(inspect_bundle, m)?)?;
+    m.add_function(wrap_pyfunction!(verify_bundle, m)?)?;
     Ok(())
 }

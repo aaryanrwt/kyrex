@@ -1,5 +1,6 @@
+use sha2::Digest;
 use std::fs::File;
-use std::io::{self, Read, Write};
+use std::io::{self, Read};
 use std::path::Path;
 use tar::{Archive, Builder, Header};
 use zstd::{Decoder, Encoder};
@@ -37,7 +38,7 @@ pub fn create_bundle(
     }
 
     // Finish building tar and flush zstd encoder
-    let mut encoder = builder.into_inner()?;
+    let encoder = builder.into_inner()?;
     encoder.finish()?;
     Ok(())
 }
@@ -89,4 +90,72 @@ pub fn extract_bundle(bundle_path: &str, cas_dir: &str) -> io::Result<String> {
     }
 
     Ok(metadata_json)
+}
+
+/// Reads metadata.json from a .kyx bundle without extracting any wheels.
+pub fn inspect_bundle(bundle_path: &str) -> io::Result<String> {
+    let file = File::open(bundle_path)?;
+    let decoder = Decoder::new(file)?;
+    let mut archive = Archive::new(decoder);
+
+    for entry_result in archive.entries()? {
+        let mut entry = entry_result?;
+        let path = entry.path()?.to_path_buf();
+        let path_str = path.to_string_lossy();
+
+        if path_str == "metadata.json" {
+            let mut metadata_json = String::new();
+            entry.read_to_string(&mut metadata_json)?;
+            return Ok(metadata_json);
+        }
+    }
+
+    Err(io::Error::new(
+        io::ErrorKind::InvalidData,
+        "Missing metadata.json in Kyrex bundle",
+    ))
+}
+
+/// Verifies the cryptographic integrity of a .kyx bundle (its wheels and metadata).
+pub fn verify_bundle(bundle_path: &str) -> io::Result<bool> {
+    let file = File::open(bundle_path)?;
+    let decoder = Decoder::new(file)?;
+    let mut archive = Archive::new(decoder);
+
+    let mut has_metadata = false;
+
+    for entry_result in archive.entries()? {
+        let mut entry = entry_result?;
+        let path = entry.path()?.to_path_buf();
+        let path_str = path.to_string_lossy();
+
+        if path_str == "metadata.json" {
+            has_metadata = true;
+        } else if path_str.starts_with("wheels/") && path_str.ends_with(".whl") {
+            if let Some(filename) = path.file_name() {
+                let filename_str = filename.to_string_lossy();
+                if let Some(hash) = filename_str.strip_suffix(".whl") {
+                    if !crate::cas::is_valid_hash(hash) {
+                        return Ok(false);
+                    }
+
+                    let mut hasher = sha2::Sha256::new();
+                    let mut buffer = [0; 65536];
+                    loop {
+                        let n = entry.read(&mut buffer)?;
+                        if n == 0 {
+                            break;
+                        }
+                        hasher.update(&buffer[..n]);
+                    }
+                    let calculated_hash = hex::encode(hasher.finalize());
+                    if calculated_hash != hash {
+                        return Ok(false);
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(has_metadata)
 }

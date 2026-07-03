@@ -29,11 +29,9 @@ def find_uv() -> list[str]:
     if uv_path:
         return [uv_path]
     
-    try:
-        import uv
+    import importlib.util
+    if importlib.util.find_spec("uv") is not None:
         return [sys.executable, "-m", "uv"]
-    except ImportError:
-        pass
         
     return ["uv"]
 
@@ -195,47 +193,61 @@ def install_packages(env_path: Path, packages: list[str], offline: bool = False)
                 peer_manifests = fetch_peer_manifests(peers)
 
         wheels_to_install = []
+        missing_pkgs = []
         for name, version in compiled_pkgs:
             # Try Local CAS Cache
             local_hash = match_pkg_to_cas_hash(name, version)
             if local_hash and get_file_cas_path(local_hash).exists():
                 wheels_to_install.append((name, version, local_hash))
                 continue
+            missing_pkgs.append((name, version))
 
-            if offline:
-                raise RuntimeError(f"Package {name}=={version} not found in local cache (offline mode).")
-
+        def fetch_package(n, v):
             # Try LAN P2P Peers
-            peer_match = find_wheel_in_peer_manifests(name, version, peer_manifests)
+            peer_match = find_wheel_in_peer_manifests(n, v, peer_manifests)
             if peer_match:
                 ip, port, peer_hash, peer_filename = peer_match
-                console.print(f"[bold green]* LAN Peer hit![/bold green] Found [cyan]{name}=={version}[/cyan] on peer [cyan]{ip}:{port}[/cyan]. Downloading over LAN...")
+                console.print(f"[bold green]* LAN Peer hit![/bold green] Found [cyan]{n}=={v}[/cyan] on peer [cyan]{ip}:{port}[/cyan]. Downloading over LAN...")
                 dest_path = download_wheel_from_peer(ip, port, peer_hash, peer_filename)
                 if dest_path and dest_path.exists():
-                    wheels_to_install.append((name, version, peer_hash))
-                    continue
+                    return n, v, peer_hash
+
+            if offline:
+                raise RuntimeError(f"Package {n}=={v} not found in local cache (offline mode).")
 
             # Fallback to PyPI Download
-            console.print(f"[dim]Downloading {name}=={version} from PyPI...[/dim]")
-            pkg_dl_dir = temp_path / f"dl_{name}"
+            console.print(f"[dim]Downloading {n}=={v} from PyPI...[/dim]")
+            pkg_dl_dir = temp_path / f"dl_{n}"
             pkg_dl_dir.mkdir()
-            dl_cmd = find_uv() + ["pip", "download", f"{name}=={version}", "--dest", str(pkg_dl_dir)]
+            dl_cmd = find_uv() + ["pip", "download", f"{n}=={v}", "--dest", str(pkg_dl_dir)]
             if cuda_url:
                 dl_cmd.extend(["--find-links", cuda_url])
             
             dl_res = subprocess.run(dl_cmd, shell=False, capture_output=True, text=True)
             if dl_res.returncode != 0:
-                raise RuntimeError(f"Downloading {name}=={version} failed:\n{dl_res.stderr}")
+                raise RuntimeError(f"Downloading {n}=={v} failed:\n{dl_res.stderr}")
                 
             downloaded = list(pkg_dl_dir.glob("*.whl"))
             if not downloaded:
-                raise RuntimeError(f"No wheels downloaded for {name}=={version}")
+                raise RuntimeError(f"No wheels downloaded for {n}=={v}")
             
             # Register in CAS
+            reg_hash = None
             for whl in downloaded:
                 h, _, _ = add_file_to_cas(whl)
-                if canonicalize_name(name) in canonicalize_name(whl.name):
-                    wheels_to_install.append((name, version, h))
+                if canonicalize_name(n) in canonicalize_name(whl.name):
+                    reg_hash = h
+            return n, v, reg_hash
+
+        if missing_pkgs:
+            import concurrent.futures
+            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+                futures = [executor.submit(fetch_package, name, ver) for name, ver in missing_pkgs]
+                for future in concurrent.futures.as_completed(futures):
+                    n_res, v_res, hash_res = future.result()
+                    if hash_res:
+                        wheels_to_install.append((n_res, v_res, hash_res))
+
 
         # 4. Perform offline installation from CAS linking
         install_links_dir = temp_path / "install_links"

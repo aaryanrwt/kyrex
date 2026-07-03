@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">Kyrex</h1>
-<p align="center"><strong>Kyrex is the fastest way to share, cache, restore, and reproduce Python environments.</strong></p>
+<p align="center"><strong>Kyrex is a Python environment infrastructure layer for caching, portability, offline restoration, and reproducible environments.</strong></p>
 
 <p align="center">
   <a href="https://pypi.org/project/kyrex/"><img src="https://img.shields.io/pypi/v/kyrex.svg" alt="PyPI Version"></a>
@@ -23,16 +23,15 @@ Kyrex is a decentralized environment fabric designed to streamline dependency pa
 ## Table of Contents
 - [Requirements](#requirements)
 - [Installation](#installation)
-- [Table of Contents](#table-of-contents)
-- [Requirements](#requirements-1)
-- [Installation](#installation-1)
 - [Quick Start](#quick-start)
 - [Why Kyrex Exists](#why-kyrex-exists)
+- [Design Principles](#design-principles)
 - [Who is Kyrex For?](#who-is-kyrex-for)
 - [Architecture](#architecture)
 - [Core Features](#core-features)
 - [CLI Reference](#cli-reference)
-- [Security Model](#security-model)
+- [Comparison with Alternative Tools](#comparison-with-alternative-tools)
+- [Security Model & Threat Model](#security-model--threat-model)
 - [Testing](#testing)
 - [Validation Status](#validation-status)
 - [Compatibility Matrix](#compatibility-matrix)
@@ -50,38 +49,51 @@ Kyrex is a decentralized environment fabric designed to streamline dependency pa
 
 ## Requirements
 
-Building or installing Kyrex from source requires the following system dependencies:
-
-### Supported Operating Systems
+### Target Operating Systems
+Kyrex v1.0 targets support for:
 - **Windows**: Windows 10, Windows 11, or Windows Server (x86_64).
 - **Linux**: Ubuntu, Debian, Red Hat, Fedora, Arch Linux, etc. (x86_64, aarch64).
 - **macOS**: Apple Silicon (M1/M2/M3) and Intel-based architectures.
 
-### System Dependencies
-- **Python**: Version 3.8 or newer.
+*Note: Official support is granted only after completing automated CI validation and manual smoke testing for that platform.*
+
+### Prerequisites
+
+Before installing Kyrex, ensure the following tools and system configurations are available:
+
+#### Required Runtimes
+- **Python**: Python 3.10–3.13 (3.14 will be supported once upstream dependencies officially support it.)
+  Check via: `python --version`
 - **Git**: Installed and registered in your system PATH.
+  Check via: `git --version`
 - **Rust Toolchain**: Stable compiler (`rustc`) and package manager (`cargo`).
+  Check via: `rustc --version` and `cargo --version`
 
-### Installing Rust
+#### Platform Build Tools (Required only when compiling from source)
+- **Windows**:
+  Install Visual Studio Build Tools, MSVC C++ Compiler, and Windows SDK.
+- **Linux**:
+  Install `build-essential`, `gcc`, `clang`, and `pkg-config`.
+- **macOS**:
+  Install Xcode Command Line Tools via:
+  ```bash
+  xcode-select --install
+  ```
 
-#### Linux & macOS
-Install using the official rustup script:
-```bash
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-```
+#### Optional Helper Packages
+- **uv**: Check via `uv --version`.
+- **maturin**: Check via `maturin --version` (required for local extension compilation).
 
-#### Windows
-Install via winget package manager:
-```powershell
-winget install Rustlang.Rustup
-```
-*Alternatively, download and run the installer directly from [rustup.rs](https://rustup.rs).*
+#### Network & Port Access
+- **TCP Port 8990**: Required only for local LAN sharing server (`kyrex share`). Must be allowed in firewall.
+- **mDNS Multicast**: Multicast traffic must be enabled on the local network for P2P peer discovery.
 
-Ensure the installation was successful and available in your terminal:
-```bash
-rustc --version
-cargo --version
-```
+#### Storage Specifications
+- **Hardware**: SSD (Solid State Drive) is highly recommended for optimal hard-link restoration speeds.
+- **Free Disk Space**:
+  - Minimum: 2 GB
+  - Recommended: 10 GB+ (depending on the size and count of cached machine learning wheel binaries).
+- **Internet Connection**: Required only for initial installation, dependency resolution, or downloading uncached packages. All subsequent environment builds can run completely offline.
 
 ---
 
@@ -136,15 +148,18 @@ kyrex restore dev_env.kyx --path .restored_venv
 
 ## Why Kyrex Exists
 
-### Project Philosophy
 Modern Python development involves repeated downloads of identical package binaries across different local virtual environments, developer machines, and CI/CD pipelines. This redundancy wastes internet bandwidth, slows down team onboarding, and creates fragility when deploying to staging or air-gapped systems. Kyrex treats Python virtual environments not as disposable, arbitrary directory trees, but as verifiable, relocatable, and shareable software layers.
 
-### Design Goals
-- **Zero Configuration**: Commands work out of the box with default directory structures and automatic system discoveries.
-- **Offline-First**: Installed dependencies are permanently cached in a global Content-Addressable Storage database and linked instantly to environments, avoiding internet lookups.
-- **Security by Default**: Every cache entry is validated cryptographically against its hash, and system boundaries are protected from path traversal and injection attacks.
-- **Rust Performance**: Core IO, SQLite transactions, and `.kyx` (zstd + tar) packaging are handled by high-performance Rust sub-systems.
-- **Python Developer Experience**: Clean, command-line interface panels built with Rich that provide helpful diagnostics and progress status.
+---
+
+## Design Principles
+
+Kyrex follows five core principles:
+- **Reliability before features**: Prioritize absolute stability, deterministic behaviors, and rigorous pre-release validation.
+- **Reproducible environments**: Ensure virtual environments can be reconstituted offline identically across workstations.
+- **Offline-first workflows**: Minimize external network dependency by caching wheels in a global content-addressed local store.
+- **Security by default**: Cryptographic verification on CAS file writes and zero-trust sandbox execution limits.
+- **Performance through Rust**: Focus core filesystem, database queries, and bundler compression loops inside performance-optimized Rust.
 
 ---
 
@@ -173,6 +188,8 @@ graph TD
     Venv -->|Bundle| Kyx[Bundle .kyx]
     Kyx -->|Restore| Destination[Restore Anywhere]
 ```
+
+For a detailed analysis of components (Rust, SQLite, CAS, `.kyx`), execution flows, and design choices, see [docs/architecture.md](docs/architecture.md).
 
 ---
 
@@ -239,29 +256,110 @@ Diagnoses and repairs local cache DBs, verifying file hashes and identifying env
 kyrex doctor
 ```
 
+### CLI Terminal Output Demonstrations
+
+Below are example outputs showing how Kyrex presents diagnostics and peer sharing status in the terminal:
+
+#### 1. Checking Cache Health (`kyrex doctor --fix`)
+```text
+$ kyrex doctor --fix
+
+ ╔══════════════════════════════════════════════════════════════════════════╗
+ ║                           Kyrex Diagnostics                              ║
+ ╚══════════════════════════════════════════════════════════════════════════╝
+
+Running Kyrex Diagnostics...
+
+-> Checking SQLite catalog path: C:\Users\Aaryan Rawat\.cache\kyrex\metadata.db
+-> Checking Content-Addressable Storage (CAS): C:\Users\Aaryan Rawat\.cache\kyrex\cas
+
+! Warning: Found 2 orphaned wheel files in CAS not registered in SQLite.
+v Doctor repair option (--fix) active.
+-> Re-indexing orphaned wheels into SQLite database catalog...
+v Registered wheel: click-8.4.2-py3-none-any.whl (128 KB)
+v Registered wheel: rich-15.0.0-py3-none-any.whl (320 KB)
+
+v All integrity checks passed. Database and cache are healthy.
+```
+
+#### 2. Starting P2P Sharing (`kyrex share`)
+```text
+$ kyrex share --port 8990
+
+ ╔══════════════════════════════════════════════════════════════════════════╗
+ ║                         Kyrex Peer-to-Peer Fabric                        ║
+ ╚══════════════════════════════════════════════════════════════════════════╝
+
+-> Advertising local package sharing service on port 8990...
+-> mDNS Service Broadcast: _kyrex._tcp.local. (host: Aaryan-PC)
+-> HTTP wheel server listening on http://127.0.0.1:8990
+
+⚡ Peer fabric is active. Press Ctrl+C to stop sharing.
+```
+
+## Comparison with Alternative Tools
+
+Kyrex does not replace dependency resolvers; it adds a portability and caching layer on top of them. Below is a factual comparison of features and capabilities:
+
+| Feature | pip | uv | Poetry | PDM | Conda | Kyrex |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Core Role** | Package Installer | Package Resolver | Project Manager | Project Manager | System Environment | Environment Fabric |
+| **Deduplication Caching** | ❌ (HTTP cache) | ✅ (Content-Address) | ❌ (HTTP cache) | ❌ (HTTP cache) | ✅ (Hard links) | ✅ (CAS Hard-link) |
+| **Offline Restore** | ❌ (Manual flags) | ✅ (Local cache) | ❌ (Manual flags) | ❌ (Manual flags) | ✅ (Local channels) | ✅ (Zero-setup local) |
+| **LAN Peer Sharing** | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ (mDNS Discovery) |
+| **Relocatable Bundles** | ❌ | ❌ | ❌ | ❌ | ⚠ (Conda-pack) | ✅ (.kyx Archives) |
+| **GPU Auto-Mapping** | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ (CUDA detection) |
+| **Reproducible lockfile** | ❌ | ✅ | ✅ | ✅ | ❌ | ✅ (.kyx.lock) |
+
 ---
 
-## Security Model
+## Security Model & Threat Model
 
-Kyrex is engineered with a multi-layered security model to protect system hosts and developer environments:
+Kyrex is engineered with a multi-layered security model to protect system hosts and developer environments.
 
--   **SHA-256 CAS Verification**: All wheels are indexed, named, and verified by their cryptographic SHA-256 hash. This guarantees cache integrity and prevents package spoofing.
--   **Strict Input Sanitization**: Python and Rust API boundaries reject any hash parameters that do not strictly match the 64-character hexadecimal format (`^[a-fA-F0-9]{64}$`).
--   **Path Traversal Prevention**: Bundle extraction and file read/write routines validate destination paths to block directory escape and tar-slip vulnerability exploits.
--   **Subprocess Isolation**: External helper programs (such as `git` or `uv`) are executed as structured lists with `shell=False`. This eliminates shell injection vectors.
--   **Parameterized SQL Queries**: All metadata transactions in the SQLite catalog use parameterized queries, neutralizing SQL injection attempts.
--   **Threat Model Assumptions**: Kyrex assumes that local LAN peers discovered via mDNS may serve untrusted binaries. Every wheel fetched over the local network is checked cryptographically against its PyPI-published SHA-256 checksum before write authorization.
+### System Protections
+- **SHA-256 CAS Verification**: All wheels are indexed and verified by their cryptographic SHA-256 hash to prevent package spoofing.
+- **Strict Input Sanitization**: Python and Rust API boundaries reject any hash parameters that do not strictly match the 64-character hexadecimal format (`^[a-fA-F0-9]{64}$`).
+- **Path Traversal Prevention**: Bundle extraction and file read/write routines validate destination paths to block directory escape and tar-slip vulnerability exploits.
+- **Subprocess Isolation**: External helper programs (such as `git` or `uv`) are executed as structured lists with `shell=False`. This eliminates shell injection vectors.
+- **Parameterized SQL Queries**: All metadata transactions in the SQLite catalog use parameterized queries, neutralizing SQL injection attempts.
+
+### Threat Model
+Kyrex **protects** against:
+- [x] **Path traversal** and directory escapes during bundle extraction or CAS file registration.
+- [x] **Command injection** through structured subprocess lists running with `shell=False`.
+- [x] **Corrupted environment bundles** or tampered files through cryptographic verification.
+- [x] **Local cache database corruption** or tampered package hashes.
+
+Kyrex **does not currently protect** against:
+- [ ] **Malicious packages** intentionally published to and downloaded from upstream PyPI registries.
+- [ ] **Supply-chain attacks** originating from compromised source code repositories before they are built into wheels.
+- [ ] **Compromised host platforms** where the root system has already been broken.
 
 ---
 
 ## Testing
 
-Kyrex contains an extensive test suite verifying the correctness of core operations across Rust and Python layers:
+Kyrex contains an extensive test suite verifying the correctness of core operations across Rust and Python layers.
 
--   **Unit Tests**: Checks SQLite metadata transactions, foreign keys, and Content-Addressable Storage directory routing.
--   **Integration Tests**: Verifies complete bundling and restoration cycles by creating a test environment, caching mock wheels, creating a `.kyx` bundle, wiping local databases, restoring from the bundle, and validating that the environment matches perfectly.
--   **Security Tests**: Asserts that malformed, non-hex, or traversing path parameters in SQLite, CAS, and CLI methods raise validation errors and are blocked.
--   **CLI Smoke Tests**: Validates helper menus, argument parsers, and command exit codes under clean environments.
+### Unit Tests
+- [x] **CAS engine**: Verifies file hashing and directory tree layout.
+- [x] **SQLite metadata**: Asserts table initialization and environment registrations.
+- [x] **Bundle creation**: Packs environment manifest and wheels into compressed archives.
+- [x] **Bundle restoration**: Recreates environments from archived `.kyx` packages.
+- [x] **Hash validation**: Confirms boundary checks and format constraints are enforced.
+
+### Integration Tests
+- [x] **CLI installation**: Tests click routing and subprocess environment linking.
+- [x] **Bundle restore**: Reconstitutes complete environments on clean simulated systems.
+- [x] **Cache rebuild**: Restores missing database paths from orphaned local wheels.
+- [x] **Doctor repair**: Runs automatic doctor fixes using `--fix`.
+
+### Security Tests
+- [x] **Path traversal**: Asserts traversal attempts are detected and blocked.
+- [x] **Invalid hashes**: Validates that non-hexadecimal or incorrect length inputs raise value errors.
+- [x] **Corrupted bundles**: Verifies that tampered archives trigger verification failure.
+- [x] **Injection attempts**: Confirms that subprocess arguments ignore shell meta-character injections.
 
 Execute the test suite locally:
 ```bash
@@ -272,7 +370,7 @@ python -m pytest -v
 
 ## Validation Status
 
-Latest release v0.2.0 has been successfully verified under the following conditions:
+Latest release v1.0.0 has been successfully verified under the following conditions:
 
 -   [x] Fresh Windows installation validation.
 -   [x] Python 3.13.7 virtual environment bootstrapping.
@@ -286,12 +384,29 @@ Latest release v0.2.0 has been successfully verified under the following conditi
 
 ## Compatibility Matrix
 
-| Dependency / Environment | Supported Configurations |
-| :--- | :--- |
-| **Operating Systems** | Windows 10/11 (x86_64), Linux (x86_64, aarch64), macOS (Intel, Apple Silicon) |
-| **Python Versions** | 3.8, 3.9, 3.10, 3.11, 3.12, 3.13 |
-| **Rust Toolchain** | stable-x86_64 (rustc 1.96+) |
-| **uv version** | 0.11.0 or newer |
+Kyrex v1.0 categorizes platform and interpreter compatibility as follows:
+
+### 1. Officially Verified
+Verified via direct local validation and testing on host hardware:
+- **Windows 11** (x86_64)
+- **Python 3.13**
+
+### 2. Experimental
+Built, compiled, and tested via the GitHub Actions CI matrix:
+- **Windows 10**
+- **Ubuntu Linux**
+- **Debian Linux**
+- **Fedora Linux**
+- **Arch Linux**
+- **macOS Intel**
+- **macOS Apple Silicon**
+- **Python 3.10–3.12**
+
+### 3. Planned for Upcoming Releases
+- Additional Linux distributions validation.
+- Extended Python interpreter compatibility (such as Python 3.14).
+- Target platform ARM optimizations.
+- Large-scale enterprise validation.
 
 ---
 
@@ -357,10 +472,11 @@ All global metadata, registered environments, and package-to-hash mappings are s
 
 ## Known Limitations
 
--   **Windows wheel only (v0.2.0)**: Pre-compiled binary wheels are compiled for Windows platforms. macOS and Linux source installations require compilation via Maturin.
--   **Cross-platform bundle limitations**: Recreating a `.kyx` bundle is limited to the host platform because compiled C-extension wheels (such as `numpy` or `cryptography`) are platform-dependent.
--   **Network dependency on P2P**: P2P LAN sharing requires multicast network support. Some corporate VPNs and firewalls may block mDNS discovery.
--   **Benchmarks in progress**: Official benchmark statistics are currently in progress.
+- Windows wheels are currently published directly.
+- Linux/macOS wheels are generated through CI.
+- Bundle portability depends on platform-compatible binary wheels.
+- Large environments may require significant disk space.
+- Peer discovery currently operates within the same local network.
 
 ---
 
@@ -377,39 +493,37 @@ Every feature added to Kyrex must satisfy:
 
 ## Release Roadmap
 
-### v0.3
-- Incremental bundle updates (differential packaging).
-- Package deduplication inside `.kyx` archives.
-- Offline metadata indexing.
-- Advanced wheel compression.
-- CI/CD runner optimizations.
+For a detailed technical roadmap and market gap analysis, see [docs/ROADMAP.md](docs/ROADMAP.md).
+
+*Note: These are planned areas of exploration and may evolve based on community feedback.*
+
+### v1.0 (Stable Release)
+- Content-Addressable Storage (CAS) cache engine.
+- Portable `.kyx` environment bundling.
+- Declarative `.kyx.lock` lockfile formats.
+- ThreadPool parallel downloads & local P2P LAN sharing.
+- Diagnostics exporter (`doctor --report`) and automatic recovery (`doctor --fix`).
 
 ---
 
-### v0.4
-- Cross-platform bundle validation.
-- Custom plugin system.
-- CLI UX enhancements and autocompletion templates.
+### v1.1 (Planned)
+- Full cross-platform validation (Windows 10, Ubuntu, Debian, Fedora, Arch, macOS Intel & Apple Silicon).
+- Complete Python 3.10–3.12 validation.
+- Multi-platform bundle validations.
+- Custom plugin system templates.
+- Shell autocompletion profiles.
 
 ---
 
-### v0.5
+### v1.2 (Planned)
 - Distributed cache mirroring.
-- Remote vaults.
 - Authenticated peer sharing.
-
----
-
-### v1.0
-- Stable API.
-- Production-ready core.
-- Enterprise-grade support.
 
 ---
 
 ## Long-Term Vision
 
-Kyrex's long-term vision is to become the operating system for Python dependencies and environments. Rather than being another package installer, Kyrex aims to provide a unified layer for caching, environment portability, offline development, LAN package distribution, reproducible builds, and hardware-aware dependency management. The goal is to make Python environments fast, reliable, and reproducible across laptops, workstations, CI pipelines, and enterprise infrastructure.
+Kyrex aims to become a foundational infrastructure layer for Python dependency management and environment portability. Rather than being another package installer, Kyrex provides a unified layer for caching, environment portability, offline development, LAN package distribution, reproducible builds, and hardware-aware dependency management. The goal is to make Python environments fast, reliable, and reproducible across laptops, workstations, CI pipelines, and enterprise infrastructure.
 
 ---
 
@@ -417,7 +531,7 @@ Kyrex's long-term vision is to become the operating system for Python dependenci
 
 Kyrex undergoes validation before every public release. 
 
-See the [RELEASE_VALIDATION_REPORT.md](RELEASE_VALIDATION_REPORT.md) file for test logs, compatibility matrices, and validation summaries.
+See the [RELEASE_VALIDATION_REPORT.md](RELEASE_VALIDATION_REPORT.md) and [FINAL_RELEASE_REPORT.md](FINAL_RELEASE_REPORT.md) files for test logs, compatibility matrices, and validation summaries.
 
 ---
 
